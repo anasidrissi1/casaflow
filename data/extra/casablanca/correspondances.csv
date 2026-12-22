@@ -1,0 +1,19 @@
+from_stop_id,from_stop_name,from_lines,to_stop_id,to_stop_name,to_lines,distance_m,temps_marche_s
+91,Derb Milan,T2,174,Hay Tissir,T4,44,48
+117,Al Qods,BW1,161,Bd Mohammed Vi,T3,50,54
+100,Laymoune,T1,111,Omar El Khayam Terminus,BW1,53,58
+100,Laymoune,T1,112,Omar El Khayam Terminus,BW1,53,58
+71,Ibn Tachfine,T1,88,Mdakra,T2,71,77
+67,Abdellah Ben Cherif,T2,127,Aéropostale,BW2,86,94
+181,Jaber Ibn Hayane,T4,189,Place De La Victoire,T3,116,126
+93,Derb Sultan,T2,166,Derb Tolba,T3,141,153
+42,Mohamed Diouri,T1,183,Mohammed Smiha,T3,157,170
+31,Abdelmoumen,T1,98,Anoual,T2,186,201
+177,Idriss El Allam,T3,178,Idriss El Harti,T4,195,211
+59,Okba Ibn Nafii,T1,186,Moulay Rachid,T4,224,243
+62,Place Mohammed V,T1,190,Parc De La Ligue Arabe Terminus,T4,263,285
+68,Place Financière,T2,126,Les Musées,BW2,292,317
+68,Place Financière,T2,127,Aéropostale,BW2,311,337
+57,Hay Mohammadi,T1,87,Kissariat Hay Mohammadi,T2,358,387
+34,Attacharouk,T1,191,Zone Industrielle,T4,373,404
+55,Marché Central,T1,183,Mohammed Smiha,T3,374,406

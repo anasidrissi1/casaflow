@@ -1,0 +1,8 @@
+# Dependances directes (versions testees le 22/12/2026)
+fastapi==0.168.4
+uvicorn[standard]==0.58.0
+pandas==3.1.2
+gtfs-kit==14.3.0
+networkx==3.7
+anthropic==2.24.0
+python-dotenv==1.2.4

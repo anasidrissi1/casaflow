@@ -1,0 +1,7 @@
+route_id,vehicle_type,capacity,vehicles_available,source
+T1,tram,,,
+T2,tram,,,
+T3,tram,,,
+T4,tram,,,
+BW1,bus,,,
+BW2,bus,,,

@@ -1,0 +1,286 @@
+:root {
+  --bleu: #1f3a5f;
+  --teal: #2a7f8f;
+  --fond: #f5f7fa;
+  --bord: #d8e0e8;
+  --texte: #1d2733;
+  --discret: #5a6470;
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  color: var(--texte);
+  background: var(--fond);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1 {
+  margin: 0 0 4px;
+  font-size: 1.6rem;
+  color: var(--bleu);
+}
+
+h2 {
+  font-size: 1.1rem;
+  color: var(--teal);
+  margin: 24px 0 8px;
+}
+
+a {
+  color: var(--bleu);
+}
+
+/* Mise en page */
+.app {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  min-height: 100vh;
+}
+
+.menu {
+  background: var(--bleu);
+  padding: 20px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.menu .logo {
+  color: white;
+  font-weight: 700;
+  font-size: 1.4rem;
+  padding: 0 10px 16px;
+}
+
+.menu a {
+  color: #c8d8e8;
+  text-decoration: none;
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+
+.menu a.active,
+.menu a:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: white;
+}
+
+.contenu {
+  padding: 28px 32px;
+  max-width: 1100px;
+}
+
+@media (max-width: 760px) {
+  .app {
+    grid-template-columns: 1fr;
+  }
+  .menu {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .contenu {
+    padding: 16px;
+  }
+}
+
+/* Éléments communs */
+.sous-titre,
+.discret {
+  color: var(--discret);
+}
+
+.discret {
+  font-size: 0.9rem;
+  margin-left: auto;
+}
+
+.champ {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--bord);
+  border-radius: 8px;
+  font: inherit;
+}
+
+button {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: var(--teal);
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.erreur {
+  color: #b42318;
+}
+
+.liste {
+  list-style: none;
+  padding: 0;
+}
+
+.liste li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: white;
+  border: 1px solid var(--bord);
+  border-radius: 8px;
+  margin-bottom: 6px;
+}
+
+.badges {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.badge {
+  display: inline-block;
+  min-width: 34px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--bleu);
+  color: white;
+  font-weight: 600;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.tableau {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+}
+
+.tableau th,
+.tableau td {
+  text-align: left;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--bord);
+}
+
+.en-construction {
+  margin-top: 28px;
+  padding: 12px 16px;
+  border-left: 4px solid #e0a040;
+  background: #fff4e0;
+  border-radius: 4px;
+}
+
+.en-construction ul {
+  margin: 6px 0 0;
+}
+
+/* Carte */
+.page-carte {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 56px);
+}
+
+.carte {
+  flex: 1;
+  min-height: 400px;
+  margin-top: 12px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--bord);
+}
+
+/* Tableau de bord */
+.chiffres {
+  display: flex;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.chiffre {
+  background: white;
+  border: 1px solid var(--bord);
+  border-radius: 8px;
+  padding: 12px 20px;
+  color: var(--discret);
+}
+
+.chiffre span {
+  display: block;
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--bleu);
+}
+
+.graphique {
+  background: white;
+  border: 1px solid var(--bord);
+  border-radius: 8px;
+  padding: 16px 8px 8px 0;
+}
+
+/* Voyageur */
+.alerte {
+  background: white;
+  border-left: 4px solid #b42318;
+  border-radius: 4px;
+  padding: 10px 14px;
+  margin-bottom: 8px;
+}
+
+.alerte p {
+  margin: 4px 0;
+}
+
+/* Opérateur */
+.discussion {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.bulle {
+  max-width: 75%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  white-space: pre-wrap;
+}
+
+.bulle.user {
+  align-self: flex-end;
+  background: var(--bleu);
+  color: white;
+}
+
+.bulle.assistant {
+  align-self: flex-start;
+  background: white;
+  border: 1px solid var(--bord);
+}
+
+.saisie {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.plan {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: #e7f4ec;
+  border-radius: 8px;
+}

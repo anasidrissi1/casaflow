@@ -1,0 +1,25 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+
+# Secrets : ne JAMAIS commiter
+.env
+.env.local
+
+# Base de données locale
+*.db
+*.sqlite
+
+# Éditeurs / outils / système
+.claude/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
