@@ -7,24 +7,26 @@ Toute modification d'une route se fait **d'abord ici**, puis dans le code, dans 
 - **Documentation interactive :** `http://localhost:8000/docs`. On peut y tester chaque route dans le navigateur.
 - **Format :** JSON, en UTF-8. Les identifiants (`stop_id`, `route_id`…) sont des **chaînes de caractères**.
 - **Heures :** `"HH:MM"`, heure locale de Casablanca (`Africa/Casablanca`).
-- **Erreurs :** code HTTP + `{"detail": "message"}`. Par exemple `404 {"detail": "Station inconnue : 999"}`.
+- **Erreurs :** code HTTP + `{"detail": "message"}`. Par exemple `404 {"detail": "Station inconnue : 999"}`. Toutes les routes `/api/networks/{network_id}/...` renvoient `404` si le réseau est inconnu, et `422` si un paramètre est invalide.
 
-La colonne **État** indique si la route renvoie encore des **données d'exemple** (`exemple`) ou les vraies données (`réel`).
+La colonne **État** indique si la route renvoie encore des **données d'exemple** (`exemple`) ou les vraies données (`réel`). « En mémoire » veut dire que les données sont perdues au redémarrage de l'API.
+
+Contrat relu le 27/12/2026 : chaque route ci-dessous a été appelée et comparée au code (`backend/app/schemas.py`, `backend/app/routers/`).
 
 | # | Méthode et route | Responsable | État |
 |---|---|---|---|
 | 1 | `GET /api/health` | Anas | réel |
 | 2 | `GET /api/networks` | Yassine | exemple |
 | 3 | `GET /api/networks/{network_id}/stops?q=` | Yassine | exemple |
-| 4 | `GET /api/networks/{network_id}/stops/{stop_id}/departures` | Yassine | exemple |
+| 4 | `GET /api/networks/{network_id}/stops/{stop_id}/departures` | Yassine | exemple (`at` est ignoré) |
 | 5 | `GET /api/networks/{network_id}/routes` | Yassine | exemple |
 | 6 | `GET /api/networks/{network_id}/routes/{route_id}/schedule` | Yassine | exemple |
 | 7 | `GET /api/networks/{network_id}/stats` | Yassine | exemple |
 | 8 | `GET /api/networks/{network_id}/map` | Yassine | réel (lecture directe du GTFS, provisoire) |
 | 9 | `POST /api/simulations` | Riyadh | exemple (tronçon réel, chiffres d'exemple) |
-| 10 | `POST /api/agent/chat` | Anas | exemple |
-| 11 | `POST /api/reports` | Yassine | exemple |
-| 12 | `GET /api/reports` | Yassine | exemple |
+| 10 | `POST /api/agent/chat` | Anas | réel avec une clé Groq, exemple sans clé |
+| 11 | `POST /api/reports` | Yassine | réel, en mémoire (base à faire) |
+| 12 | `GET /api/reports` | Yassine | réel, en mémoire (base à faire) |
 | 13 | `GET /api/alerts` | Yassine | réel, en mémoire (base à faire) |
 | 14 | `GET /api/simulations/{scenario_id}` | Anas | réel, en mémoire |
 | 15 | `POST /api/plans` | Anas | réel, en mémoire |
@@ -56,7 +58,7 @@ Recherche de stations.
 | Paramètre | Type | Défaut | Description |
 |---|---|---|---|
 | `q` | texte | (vide) | Partie du nom, sans tenir compte des majuscules ni des accents |
-| `limit` | entier | 20 | Nombre maximum de résultats |
+| `limit` | entier, de 1 à 200 | 20 | Nombre maximum de résultats |
 
 `GET /api/networks/casablanca/stops?q=anoual`
 
@@ -73,7 +75,7 @@ Prochains passages à une station. Ils sont calculés à partir de `frequencies.
 | Paramètre | Type | Défaut | Description |
 |---|---|---|---|
 | `at` | `"HH:MM"` | heure actuelle | Heure à partir de laquelle chercher |
-| `limit` | entier | 5 | Nombre de passages par ligne et par direction |
+| `limit` | entier, de 1 à 20 | 5 | Nombre de passages par ligne et par direction |
 
 `GET /api/networks/casablanca/stops/98/departures?at=18:00`
 
@@ -88,6 +90,8 @@ Prochains passages à une station. Ils sont calculés à partir de `frequencies.
   ]
 }
 ```
+
+Erreur : `404` si la station est inconnue.
 
 ## 5. `GET /api/networks/{network_id}/routes`
 
@@ -128,6 +132,8 @@ Horaires d'une ligne : la liste des arrêts avec le temps depuis le terminus, et
 }
 ```
 
+Erreur : `404` si la ligne est inconnue.
+
 ## 7. `GET /api/networks/{network_id}/stats`
 
 Chiffres pour le tableau de bord.
@@ -153,7 +159,7 @@ Le réseau au format **GeoJSON**, à donner directement à la carte (MapLibre).
   "type": "FeatureCollection",
   "features": [
     { "type": "Feature", "geometry": { "type": "LineString", "coordinates": [[-7.52, 33.58], [-7.53, 33.58]] },
-      "properties": { "kind": "route", "route_id": "T1", "color": "#EF7C00" } },
+      "properties": { "kind": "route", "route_id": "T1", "direction_id": 0, "color": "#EF7C00" } },
     { "type": "Feature", "geometry": { "type": "Point", "coordinates": [-7.625025, 33.569419] },
       "properties": { "kind": "stop", "stop_id": "98", "name": "Anoual" } }
   ]
@@ -232,6 +238,10 @@ Réponse :
 
 `proposed_plan` vaut `null` si l'agent ne propose rien à valider. L'opérateur valide le plan dans l'interface : **l'IA ne décide jamais seule**.
 
+L'agent utilise l'API Groq avec la clé `GROQ_API_KEY` de `backend/.env`. Sans clé, il répond en **mode exemple**, toujours sur le scénario de démonstration.
+
+Erreurs : `422` si `messages` est vide, `429` si la limite d'utilisation de Groq est atteinte, `502` si la clé est refusée ou si Groq ne répond pas.
+
 ## 11. `POST /api/reports`
 
 Signalement d'un voyageur.
@@ -240,15 +250,17 @@ Signalement d'un voyageur.
 { "network_id": "casablanca", "stop_id": "98", "route_id": "T2", "type": "surcharge", "comment": "Quai bondé" }
 ```
 
-`type` : `"retard"`, `"incident"` ou `"surcharge"`. Réponse `201` :
+`type` : `"retard"`, `"incident"` ou `"surcharge"`. `route_id` et `comment` sont facultatifs. Réponse `201` :
 
 ```json
 { "id": "rep-0001", "status": "a_verifier", "created_at": "2026-12-22T18:04:00", "network_id": "casablanca", "stop_id": "98", "route_id": "T2", "type": "surcharge", "comment": "Quai bondé" }
 ```
 
+Erreur : `404` si le réseau est inconnu.
+
 ## 12. `GET /api/reports`
 
-Liste des signalements, pour l'opérateur. Filtre optionnel : `?status=a_verifier`.
+Liste des signalements, pour l'opérateur. Filtre optionnel : `?status=` avec `a_verifier`, `confirme` ou `rejete`.
 
 ## 13. `GET /api/alerts`
 
