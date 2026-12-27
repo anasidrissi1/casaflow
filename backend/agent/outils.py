@@ -7,7 +7,13 @@ choisit l'outil, nos fonctions font le calcul, puis l'IA explique le résultat.
 Les descriptions sont détaillées exprès : c'est ce qui aide le plus l'IA à
 bien choisir ses outils.
 """
-from app import mock_data
+from fastapi import HTTPException
+from fastapi.encoders import jsonable_encoder
+from pydantic import ValidationError
+
+from app.routers.reseaux import chercher_stations, statistiques
+from app.schemas import SimulationRequest
+from app.services import simulations, troncon
 
 OUTILS = [
     {
@@ -17,7 +23,7 @@ OUTILS = [
             "et nombre de départs par heure pour chaque ligne. À utiliser pour décrire l'offre actuelle "
             "avant de proposer une modification. Ne donne pas la fréquentation."
         ),
-        "input_schema": {
+        "parameters": {
             "type": "object",
             "properties": {
                 "network_id": {"type": "string", "description": "Identifiant du réseau, par exemple 'casablanca'."},
@@ -32,7 +38,7 @@ OUTILS = [
             "lignes qui les desservent. À utiliser AVANT simuler_perturbation pour convertir les noms de "
             "stations donnés par l'opérateur en identifiants. La recherche ignore majuscules et accents."
         ),
-        "input_schema": {
+        "parameters": {
             "type": "object",
             "properties": {
                 "network_id": {"type": "string", "description": "Identifiant du réseau, par exemple 'casablanca'."},
@@ -51,7 +57,7 @@ OUTILS = [
             "taux de charge maximal, ainsi que la stratégie recommandée. Les résultats reposent sur une "
             "fréquentation SIMULÉE : il faut le rappeler à l'opérateur."
         ),
-        "input_schema": {
+        "parameters": {
             "type": "object",
             "properties": {
                 "network_id": {"type": "string", "description": "Identifiant du réseau, par exemple 'casablanca'."},
@@ -72,14 +78,23 @@ OUTILS = [
 def executer_outil(nom: str, entree: dict) -> dict:
     """Exécute un outil et renvoie son résultat (sérialisable en JSON).
 
-    TODO (Anas) : brancher sur les vraies fonctions quand elles existeront
-    (base de données de Yassine, simulation.scenarios.simuler de Riyadh).
+    Les outils appellent les mêmes fonctions que l'API : quand Yassine et Riyadh
+    remplacent les données d'exemple, l'agent en profite sans rien changer ici.
+    Une erreur est renvoyée à l'IA sous forme de texte, pour qu'elle se corrige.
     """
-    if nom == "stats_reseau":
-        return mock_data.stats(entree["network_id"])
-    if nom == "rechercher_station":
-        cherche = entree["nom"].lower()
-        return {"stations": [s for s in mock_data.STOPS if cherche in s["name"].lower()]}
-    if nom == "simuler_perturbation":
-        return mock_data.simulation(entree)
+    try:
+        if nom == "stats_reseau":
+            return jsonable_encoder(statistiques(entree["network_id"]))
+        if nom == "rechercher_station":
+            return {"stations": jsonable_encoder(chercher_stations(entree["network_id"], q=entree["nom"], limit=20))}
+        if nom == "simuler_perturbation":
+            resultat = simulations.lancer(SimulationRequest(**entree))
+            demande = resultat.request
+            # Sans cette liste, l'IA invente des lignes de remplacement.
+            options = troncon.alternatives(demande.network_id, demande.route_id, resultat.affected_stops)
+            return {**resultat.model_dump(), "alternatives": options}
+    except HTTPException as erreur:
+        return {"erreur": erreur.detail}
+    except (KeyError, ValidationError) as erreur:
+        return {"erreur": f"Paramètres invalides : {erreur}"}
     return {"erreur": f"Outil inconnu : {nom}"}

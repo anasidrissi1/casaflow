@@ -1,6 +1,7 @@
 """Signalements et alertes voyageurs. Responsable : Yassine.
 
-État : stockage EN MÉMOIRE (perdu au redémarrage) et alertes d'exemple.
+État : stockage EN MÉMOIRE (perdu au redémarrage).
+Une alerte apparaît quand l'opérateur valide un plan (POST /api/plans).
 TODO (Yassine) : enregistrer en base SQLite (tables reports et alerts).
 """
 from datetime import datetime
@@ -9,8 +10,9 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException
 from fastapi import status as http_status
 
-from app import config, mock_data
+from app import config
 from app.schemas import Alert, Report, ReportCreate
+from app.services import alertes
 
 router = APIRouter(tags=["Voyageurs"])
 
@@ -38,7 +40,4 @@ def lister_signalements(status: Optional[str] = None):
 
 @router.get("/alerts", response_model=list[Alert])
 def lister_alertes(network_id: Optional[str] = None, stop_id: Optional[str] = None):
-    alertes = mock_data.ALERTS
-    if stop_id:
-        alertes = [a for a in alertes if stop_id in a["stops"]]
-    return alertes
+    return alertes.lister(network_id, stop_id)

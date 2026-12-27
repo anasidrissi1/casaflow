@@ -8,7 +8,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import config
-from app.routers import agent, reseaux, simulations, voyageurs
+from app.routers import agent, plans, reseaux, simulations, voyageurs
 from app.schemas import Health
 
 app = FastAPI(
@@ -34,6 +34,7 @@ def health():
 
 api.include_router(reseaux.router)
 api.include_router(simulations.router)
+api.include_router(plans.router)
 api.include_router(agent.router)
 api.include_router(voyageurs.router)
 

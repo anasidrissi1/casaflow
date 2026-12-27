@@ -21,11 +21,13 @@ La colonne **État** indique si la route renvoie encore des **données d'exemple
 | 6 | `GET /api/networks/{network_id}/routes/{route_id}/schedule` | Yassine | exemple |
 | 7 | `GET /api/networks/{network_id}/stats` | Yassine | exemple |
 | 8 | `GET /api/networks/{network_id}/map` | Yassine | réel (lecture directe du GTFS, provisoire) |
-| 9 | `POST /api/simulations` | Riyadh | exemple |
+| 9 | `POST /api/simulations` | Riyadh | exemple (tronçon réel, chiffres d'exemple) |
 | 10 | `POST /api/agent/chat` | Anas | exemple |
 | 11 | `POST /api/reports` | Yassine | exemple |
 | 12 | `GET /api/reports` | Yassine | exemple |
-| 13 | `GET /api/alerts` | Yassine | exemple |
+| 13 | `GET /api/alerts` | Yassine | réel, en mémoire (base à faire) |
+| 14 | `GET /api/simulations/{scenario_id}` | Anas | réel, en mémoire |
+| 15 | `POST /api/plans` | Anas | réel, en mémoire |
 
 ---
 
@@ -186,8 +188,11 @@ Réponse :
 
 ```json
 {
-  "scenario_id": "sim-0001",
-  "affected_stops": ["62", "31", "61"],
+  "scenario_id": "sim-3f9a1c20",
+  "request": { "...": "la demande ci-dessus" },
+  "is_example": true,
+  "stop_names": { "62": "Place Mohammed V", "61": "Croisement Abd El Moumen", "98": "Anoual" },
+  "affected_stops": ["62", "50", "52", "44", "31", "61"],
   "results": [
     { "strategy": "A", "label": "Aucune intervention", "extra_minutes_avg": 18.0, "affected_trips": 4200, "saturated_stops": ["61", "98"], "max_load_ratio": 1.35 },
     { "strategy": "B", "label": "Réorientation", "extra_minutes_avg": 13.0, "affected_trips": 4200, "saturated_stops": ["98"], "max_load_ratio": 1.10 },
@@ -196,6 +201,10 @@ Réponse :
   "recommended": "C"
 }
 ```
+
+`is_example` vaut `true` tant que `simulation/scenarios.py` n'est pas écrit : le front doit alors l'afficher. Le moteur remplit seulement `affected_stops`, `results` et `recommended`, l'API ajoute le reste.
+
+Erreurs : `404` si le réseau ou le tronçon n'existe pas sur cette ligne, `422` si une valeur est invalide.
 
 `max_load_ratio` = charge / capacité sur l'arc le plus chargé (au-dessus de 1, c'est saturé).
 
@@ -217,7 +226,7 @@ Réponse :
 {
   "reply": "J'ai simulé trois stratégies. La stratégie C limite le retard moyen à 6 minutes…",
   "tools_used": ["simuler_perturbation"],
-  "proposed_plan": { "scenario_id": "sim-0001", "strategy": "C" }
+  "proposed_plan": { "scenario_id": "sim-3f9a1c20", "strategy": "C" }
 }
 ```
 
@@ -243,19 +252,36 @@ Liste des signalements, pour l'opérateur. Filtre optionnel : `?status=a_verifie
 
 ## 13. `GET /api/alerts`
 
-Alertes en cours pour les voyageurs. Filtres optionnels : `?network_id=casablanca&stop_id=98`.
+Alertes en cours pour les voyageurs. La liste est **vide** tant que l'opérateur n'a pas validé de plan (route 15). Filtres optionnels : `?network_id=casablanca&stop_id=98`.
 
 ```json
 [
   {
     "id": "alt-0001",
+    "network_id": "casablanca",
     "title": "T1 interrompu entre Place Mohammed V et Croisement Abd El Moumen",
-    "message": "De 17h à 20h. Fréquences renforcées sur T2 et T4.",
+    "message": "De 17:00 à 20:00. Nous vous conseillons de passer par les lignes alternatives, dont la fréquence est renforcée.",
     "routes": ["T1"],
-    "stops": ["62", "31", "61"],
-    "alternative": "Marcher jusqu'à Parc de la Ligue Arabe (T4) ou prendre T2 à Anoual.",
+    "stops": ["62", "50", "52", "44", "31", "61"],
+    "alternative": "T2 à Croisement Abd El Moumen ; T2 à Anoual (186 m à pied depuis Abdelmoumen) ; T4 à Parc De La Ligue Arabe Terminus (263 m à pied depuis Place Mohammed V)",
     "start": "17:00",
     "end": "20:00"
   }
 ]
 ```
+
+## 14. `GET /api/simulations/{scenario_id}`
+
+Relit une simulation déjà lancée (même format que la route 9). Le front l'utilise pour afficher le tableau comparatif quand l'agent propose un plan. `404` si le scénario est inconnu, par exemple après un redémarrage de l'API.
+
+## 15. `POST /api/plans`
+
+**L'opérateur** valide une stratégie, et l'alerte voyageurs est publiée. L'agent IA n'a pas accès à cette route.
+
+```json
+{ "scenario_id": "sim-3f9a1c20", "strategy": "C" }
+```
+
+Réponse `201` : l'alerte créée (même format que la route 13).
+
+Erreurs : `404` scénario inconnu, `409` plan déjà validé pour ce scénario, `422` stratégie non simulée.

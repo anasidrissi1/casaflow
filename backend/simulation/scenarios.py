@@ -27,6 +27,7 @@ def simuler(requete: SimulationRequest) -> SimulationResult:
     4. C : B + intervalles réduits sur les lignes alternatives (limité par vehicles_available) ;
     5. pour chacune : temps perdu moyen, trajets touchés, stations saturées (charge/capacité > 1) ;
     6. recommended = la stratégie avec le plus petit temps perdu moyen.
-    Une fois prêt, l'appeler depuis app/routers/simulations.py.
+    Remplir affected_stops, results et recommended : l'API ajoute le reste.
+    Rien à brancher : app/services/simulations.py appelle déjà cette fonction.
     """
     raise NotImplementedError("simuler : à écrire par Riyadh")

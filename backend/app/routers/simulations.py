@@ -1,20 +1,21 @@
-"""Route de simulation. Responsable : Riyadh.
+"""Routes de simulation. Responsable : Riyadh.
 
-État : renvoie un résultat d'EXEMPLE.
-TODO (Riyadh) : appeler simulation.scenarios.simuler(requete) quand il sera prêt.
+Rien à changer ici quand simulation/scenarios.py sera écrit :
+app/services/simulations.py appelle déjà simuler(requete).
 """
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 
-from app import config, mock_data
 from app.schemas import SimulationRequest, SimulationResult
+from app.services import simulations
 
 router = APIRouter(prefix="/simulations", tags=["Simulation"])
 
 
 @router.post("", response_model=SimulationResult)
 def lancer_simulation(requete: SimulationRequest):
-    if requete.network_id not in config.NETWORKS:
-        raise HTTPException(status_code=404, detail=f"Réseau inconnu : {requete.network_id}")
-    resultat = mock_data.simulation(requete.model_dump())
-    resultat["results"] = [r for r in resultat["results"] if r["strategy"] in requete.strategies]
-    return resultat
+    return simulations.lancer(requete)
+
+
+@router.get("/{scenario_id}", response_model=SimulationResult)
+def lire_simulation(scenario_id: str):
+    return simulations.lire(scenario_id)
