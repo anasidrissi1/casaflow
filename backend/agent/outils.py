@@ -23,7 +23,7 @@ OUTILS = [
             "et nombre de départs par heure pour chaque ligne. À utiliser pour décrire l'offre actuelle "
             "avant de proposer une modification. Ne donne pas la fréquentation."
         ),
-        "input_schema": {
+        "parameters": {
             "type": "object",
             "properties": {
                 "network_id": {"type": "string", "description": "Identifiant du réseau, par exemple 'casablanca'."},
@@ -38,7 +38,7 @@ OUTILS = [
             "lignes qui les desservent. À utiliser AVANT simuler_perturbation pour convertir les noms de "
             "stations donnés par l'opérateur en identifiants. La recherche ignore majuscules et accents."
         ),
-        "input_schema": {
+        "parameters": {
             "type": "object",
             "properties": {
                 "network_id": {"type": "string", "description": "Identifiant du réseau, par exemple 'casablanca'."},
@@ -57,7 +57,7 @@ OUTILS = [
             "taux de charge maximal, ainsi que la stratégie recommandée. Les résultats reposent sur une "
             "fréquentation SIMULÉE : il faut le rappeler à l'opérateur."
         ),
-        "input_schema": {
+        "parameters": {
             "type": "object",
             "properties": {
                 "network_id": {"type": "string", "description": "Identifiant du réseau, par exemple 'casablanca'."},

@@ -77,7 +77,7 @@ def test_simulation_refuse_une_perturbation_inconnue():
 
 
 def test_agent_en_mode_exemple(monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr(config, "ANTHROPIC_API_KEY", "")
+    monkeypatch.setattr(config, "GROQ_API_KEY", "")
     r = client.post("/api/agent/chat", json={"messages": [{"role": "user", "content": "Que faire ?"}]})
     assert r.status_code == 200
     assert r.json()["proposed_plan"]["strategy"] == "C"

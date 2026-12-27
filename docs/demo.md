@@ -8,6 +8,7 @@ Durée visée : 5 minutes. **Responsable : Anas.**
 2. **Redémarrer l'API juste avant de passer** : les alertes sont en mémoire, on repart donc de zéro.
 3. Vérifier que l'espace voyageur affiche « Aucune alerte en cours ».
 4. Vérifier la connexion internet : le fond de carte (et l'agent, avec une clé) en a besoin.
+5. Ne pas épuiser la limite Groq en répétant : une question consomme plusieurs requêtes (voir https://console.groq.com/settings/limits).
 
 ## Déroulé
 
@@ -35,6 +36,6 @@ Durée visée : 5 minutes. **Responsable : Anas.**
 
 ## Si quelque chose tombe en panne
 
-- **L'agent ne répond pas** (réseau, quota) : vider `ANTHROPIC_API_KEY` dans `backend/.env` et relancer l'API. Le mode exemple prend le relais.
+- **L'agent ne répond pas** (réseau, quota) : vider `GROQ_API_KEY` dans `backend/.env` et relancer l'API. Le mode exemple prend le relais.
 - **Le fond de carte ne s'affiche pas** : passer directement à l'étape 4.
 - Garder une **capture vidéo** de la démo complète sur l'ordinateur.

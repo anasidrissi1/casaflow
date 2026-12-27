@@ -1,16 +1,17 @@
-"""Boucle de l'agent IA (API Claude, appel d'outils). Responsable : Anas.
+"""Boucle de l'agent IA (API Groq, appel d'outils). Responsable : Anas.
 
 Fonctionnement :
-1. on envoie la conversation + la liste des outils à Claude ;
-2. si Claude demande un outil (stop_reason == "tool_use"), on l'exécute
-   et on lui renvoie le résultat (bloc "tool_result") ;
+1. on envoie la conversation + la liste des outils au modèle ;
+2. si le modèle demande des outils (message.tool_calls), on les exécute
+   et on lui renvoie chaque résultat (message de rôle "tool") ;
 3. on recommence jusqu'à ce qu'il réponde par du texte.
 
-Doc : https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview
+Chaque tour compte comme une requête dans les limites de Groq.
+Doc : https://console.groq.com/docs/tool-use
 """
 import json
 
-import anthropic
+import groq
 
 from agent.outils import OUTILS, executer_outil
 from app import config
@@ -25,44 +26,71 @@ Tu aides l'opérateur à anticiper les perturbations et à choisir une stratégi
 - Présente les stratégies comparées avec leurs chiffres, puis recommande-en une en expliquant pourquoi.
 - Rappelle que la fréquentation est simulée. Si le résultat contient is_example = true, dis clairement que les chiffres sont des exemples et non un vrai calcul.
 - C'est l'opérateur qui décide : termine en lui demandant de valider le plan.
-Réponds en français, de façon concise."""
+Réponds en français, de façon concise, en texte simple : pas de tableau ni de Markdown (l'écran affiche déjà le tableau)."""
+
+
+def _appeler(client: groq.Groq, conversation: list[dict]):
+    """Un appel au modèle. Groq renvoie une erreur 400 si le modèle écrit mal un appel d'outil : on réessaie une fois."""
+    parametres = {
+        "model": config.GROQ_MODEL,
+        "max_completion_tokens": 2048,
+        "tools": [{"type": "function", "function": outil} for outil in OUTILS],
+        "messages": conversation,
+    }
+    try:
+        return client.chat.completions.create(**parametres)
+    except groq.BadRequestError:
+        return client.chat.completions.create(**parametres)
+
+
+def _executer(appel) -> dict:
+    """Exécute un appel d'outil. Les arguments arrivent sous forme de texte JSON, parfois invalide."""
+    try:
+        entree = json.loads(appel.function.arguments or "{}")
+    except json.JSONDecodeError:
+        entree = None
+    if not isinstance(entree, dict):
+        return {"erreur": "Les paramètres doivent être un objet JSON valide."}
+    return executer_outil(appel.function.name, entree)
 
 
 def repondre(messages: list[dict]) -> ChatReply:
-    client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY)
-    conversation = list(messages)
+    client = groq.Groq(api_key=config.GROQ_API_KEY)
+    conversation = [{"role": "system", "content": SYSTEME}, *messages]
     outils_utilises: list[str] = []
     plan = None
 
     for _ in range(MAX_TOURS):
-        reponse = client.messages.create(
-            model=config.CLAUDE_MODEL,
-            max_tokens=2048,
-            system=SYSTEME,
-            tools=OUTILS,
-            messages=conversation,
-        )
+        message = _appeler(client, conversation).choices[0].message
 
-        if reponse.stop_reason != "tool_use":
-            texte = "".join(bloc.text for bloc in reponse.content if bloc.type == "text")
+        if not message.tool_calls:
+            texte = message.content or "Je n'ai pas réussi à formuler de réponse. Peux-tu reformuler ?"
             return ChatReply(reply=texte, tools_used=outils_utilises, proposed_plan=plan)
 
-        conversation.append({"role": "assistant", "content": reponse.content})
-        resultats = []
-        for bloc in reponse.content:
-            if bloc.type != "tool_use":
-                continue
-            outils_utilises.append(bloc.name)
-            resultat = executer_outil(bloc.name, bloc.input)
-            if bloc.name == "simuler_perturbation" and "recommended" in resultat:
+        conversation.append({
+            "role": "assistant",
+            "content": message.content or "",
+            "tool_calls": [
+                {
+                    "id": appel.id,
+                    "type": "function",
+                    "function": {"name": appel.function.name, "arguments": appel.function.arguments},
+                }
+                for appel in message.tool_calls
+            ],
+        })
+        for appel in message.tool_calls:
+            nom = appel.function.name
+            outils_utilises.append(nom)
+            resultat = _executer(appel)
+            if nom == "simuler_perturbation" and "recommended" in resultat:
                 plan = {"scenario_id": resultat["scenario_id"], "strategy": resultat["recommended"]}
-            resultats.append({
-                "type": "tool_result",
-                "tool_use_id": bloc.id,
+            conversation.append({
+                "role": "tool",
+                "tool_call_id": appel.id,
+                "name": nom,
                 "content": json.dumps(resultat, ensure_ascii=False),
-                "is_error": "erreur" in resultat,
             })
-        conversation.append({"role": "user", "content": resultats})
 
     return ChatReply(
         reply="Je n'ai pas réussi à conclure en un nombre raisonnable d'étapes. Peux-tu reformuler ?",

@@ -1,6 +1,9 @@
 """Tests du parcours opérateur : simuler -> comparer -> valider -> alerter les voyageurs."""
+import json
 from types import SimpleNamespace
 
+import groq
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -108,30 +111,78 @@ def test_l_agent_ne_peut_pas_valider_un_plan():
     assert {o["name"] for o in OUTILS} == {"stats_reseau", "rechercher_station", "simuler_perturbation"}
 
 
-def test_boucle_de_l_agent_avec_un_faux_client(monkeypatch):
-    """Vérifie la boucle d'outils sans appeler (ni payer) l'API Claude."""
-    demande = {"network_id": "casablanca", "perturbation": "fermeture", **DEMO}
-    reponses = [
-        SimpleNamespace(stop_reason="tool_use", content=[
-            SimpleNamespace(type="tool_use", id="t1", name="simuler_perturbation", input=demande)]),
-        SimpleNamespace(stop_reason="end_turn", content=[SimpleNamespace(type="text", text="Je recommande C.")]),
-    ]
-    appels = []
+def appel_outil(arguments: str, identifiant: str = "t1"):
+    return SimpleNamespace(content=None, tool_calls=[SimpleNamespace(
+        id=identifiant, function=SimpleNamespace(name="simuler_perturbation", arguments=arguments))])
+
+
+def texte(contenu: str):
+    return SimpleNamespace(content=contenu, tool_calls=None)
+
+
+def erreur_groq(classe, code: int):
+    requete = httpx.Request("POST", "https://api.groq.com")
+    return classe("refusé", response=httpx.Response(code, request=requete), body=None)
+
+
+@pytest.fixture
+def faux_groq(monkeypatch):
+    """Remplace le client Groq : renvoie les réponses prévues et note les conversations reçues."""
+    reponses, appels = [], []
 
     def create(**kwargs):
         appels.append(list(kwargs["messages"]))
-        return reponses[len(appels) - 1]
+        reponse = reponses[len(appels) - 1]
+        if isinstance(reponse, Exception):
+            raise reponse
+        return SimpleNamespace(choices=[SimpleNamespace(message=reponse)])
 
-    monkeypatch.setattr(config, "ANTHROPIC_API_KEY", "cle-de-test")
-    monkeypatch.setattr("agent.agent.anthropic.Anthropic",
-                        lambda **_: SimpleNamespace(messages=SimpleNamespace(create=create)))
+    monkeypatch.setattr(config, "GROQ_API_KEY", "cle-de-test")
+    monkeypatch.setattr("agent.agent.groq.Groq", lambda **_: SimpleNamespace(
+        chat=SimpleNamespace(completions=SimpleNamespace(create=create))))
+    return SimpleNamespace(reponses=reponses, appels=appels)
 
-    r = client.post("/api/agent/chat", json={"messages": [{"role": "user", "content": "Que faire ?"}]})
+
+def discuter():
+    return client.post("/api/agent/chat", json={"messages": [{"role": "user", "content": "Que faire ?"}]})
+
+
+def test_boucle_de_l_agent(faux_groq):
+    """Vérifie la boucle d'outils sans appeler l'API Groq."""
+    demande = {"network_id": "casablanca", "perturbation": "fermeture", **DEMO}
+    faux_groq.reponses += [appel_outil(json.dumps(demande)), texte("Je recommande C.")]
+    r = discuter()
     assert r.status_code == 200, r.text
     corps = r.json()
     assert corps["reply"] == "Je recommande C."
     assert corps["tools_used"] == ["simuler_perturbation"]
-    resultat = appels[1][-1]["content"][0]
-    assert resultat["tool_use_id"] == "t1" and resultat["is_error"] is False
+    assistant, outil = faux_groq.appels[1][-2:]
+    assert assistant["tool_calls"][0]["id"] == outil["tool_call_id"] == "t1"
+    assert json.loads(outil["content"])["recommended"] == "C"
     # Le plan proposé par l'agent est bien validable par l'opérateur.
     assert client.post("/api/plans", json=corps["proposed_plan"]).status_code == 201
+
+
+@pytest.mark.parametrize("arguments", ["{pas du json", "[1, 2]"])
+def test_arguments_d_outil_invalides(faux_groq, arguments):
+    faux_groq.reponses += [appel_outil(arguments), texte("Désolé.")]
+    r = discuter()
+    assert r.status_code == 200
+    assert r.json()["proposed_plan"] is None
+    assert "erreur" in json.loads(faux_groq.appels[1][-1]["content"])
+
+
+def test_appel_d_outil_refuse_par_groq_est_retente(faux_groq):
+    faux_groq.reponses += [erreur_groq(groq.BadRequestError, 400), texte("Bonjour.")]
+    assert discuter().json()["reply"] == "Bonjour."
+
+
+@pytest.mark.parametrize("classe, code, attendu, mot", [
+    (groq.RateLimitError, 429, 429, "Limite"),
+    (groq.AuthenticationError, 401, 502, "GROQ_API_KEY"),
+])
+def test_erreurs_de_groq_expliquees(faux_groq, classe, code, attendu, mot):
+    faux_groq.reponses.append(erreur_groq(classe, code))
+    r = discuter()
+    assert r.status_code == attendu
+    assert mot in r.json()["detail"]

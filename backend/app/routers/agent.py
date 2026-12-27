@@ -34,12 +34,22 @@ def _reponse_exemple() -> ChatReply:
 
 @router.post("/chat", response_model=ChatReply)
 def discuter(requete: ChatRequest):
-    if not config.ANTHROPIC_API_KEY:
+    if not config.GROQ_API_KEY:
         return _reponse_exemple()
 
-    from agent.agent import repondre  # import tardif : le SDK n'est chargé que si besoin
+    import groq  # imports tardifs : le SDK n'est chargé que si besoin
+
+    from agent.agent import repondre
 
     try:
         return repondre([m.model_dump() for m in requete.messages])
-    except Exception as erreur:  # erreur réseau, quota, clé invalide…
+    except groq.RateLimitError as erreur:
+        raise HTTPException(
+            status_code=429, detail="Limite d'utilisation de Groq atteinte. Réessayez dans une minute."
+        ) from erreur
+    except groq.AuthenticationError as erreur:
+        raise HTTPException(
+            status_code=502, detail="Clé Groq refusée : vérifiez GROQ_API_KEY dans backend/.env."
+        ) from erreur
+    except Exception as erreur:  # erreur réseau, modèle indisponible…
         raise HTTPException(status_code=502, detail=f"Erreur de l'agent IA : {erreur}") from erreur

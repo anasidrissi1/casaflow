@@ -51,7 +51,7 @@ casaflow/
 - Pages Recherche, Station, Lignes, Tableau de bord, Voyageur et Opérateur branchées sur l'API.
 - Agent IA : en **mode exemple** sans clé, et avec une vraie boucle d'appel d'outils dès qu'une clé est configurée.
 - **Parcours opérateur complet** : question à l'agent, tableau comparatif A/B/C, validation du plan, puis alerte dans l'espace voyageur.
-- **25 tests** automatiques de l'API.
+- **30 tests** automatiques de l'API.
 
 Chaque page ou fonction pas encore terminée indique son responsable et ses tâches (encadré « En construction » ou `TODO`).
 
@@ -117,10 +117,10 @@ npm run dev
 | Construire le front pour la production | `frontend` → `npm run build` |
 | Importer un GTFS (quand le script sera prêt) | `backend` → `.venv\Scripts\python -m scripts.import_gtfs --network casablanca --zip ..\data\raw\casablanca\gtfs-tramway.zip` |
 
-## Agent IA (API Claude)
+## Agent IA (API Groq)
 
-1. Créez une clé sur la console de l'API Claude (l'API est **payante** : surveillez votre consommation).
-2. Collez-la dans `backend/.env` : `ANTHROPIC_API_KEY=...`
+1. Créez une clé sur https://console.groq.com/keys (offre gratuite, avec un nombre de requêtes limité : voir https://console.groq.com/settings/limits).
+2. Copiez `backend/.env.example` en `backend/.env` et collez-y la clé : `GROQ_API_KEY=...`
 3. Relancez l'API. Sans clé, l'agent répond en mode exemple.
 
 **Ne commitez jamais `backend/.env`** : il est déjà dans le `.gitignore`.
