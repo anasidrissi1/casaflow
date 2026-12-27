@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import type { Alert, SimulationResult, Strategy } from '../api/types'
+import { CarteReseau } from './CarteReseau'
 
 const nombre = (n: number) => n.toLocaleString('fr-FR')
 
@@ -17,6 +18,7 @@ export function ComparaisonStrategies({ simulation }: { simulation: SimulationRe
 
   const { request: demande, stop_names: noms } = simulation
   const nom = (stopId: string) => noms[stopId] ?? stopId
+  const saturees = simulation.results.find((r) => r.strategy === choix)?.saturated_stops
 
   async function valider() {
     setEnCours(true)
@@ -95,6 +97,16 @@ export function ComparaisonStrategies({ simulation }: { simulation: SimulationRe
           Valider le plan {choix}
         </button>
       )}
+      <h2>Saturation avec la stratégie {choix}</h2>
+      <p className="legende">
+        <span className="point-touchee" /> Station touchée par la perturbation
+        <span className="point-saturee" /> Station saturée ({saturees?.length ?? 0})
+      </p>
+      <CarteReseau
+        reseau={demande.network_id}
+        touchees={simulation.affected_stops}
+        saturees={saturees}
+      />
     </div>
   )
 }

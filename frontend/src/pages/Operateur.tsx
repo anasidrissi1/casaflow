@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { api } from '../api/client'
 import type { ChatMessage, SimulationResult } from '../api/types'
 import { ComparaisonStrategies } from '../components/ComparaisonStrategies'
-import { EnConstruction } from '../components/EnConstruction'
 
 const QUESTION_DEMO =
   'Si on ferme T1 entre Place Mohammed V et Croisement Abd El Moumen vendredi de 17h à 20h, comment réorganiser le réseau ?'
@@ -60,10 +59,6 @@ export function Operateur() {
         </button>
       </div>
       {simulation && <ComparaisonStrategies key={simulation.scenario_id} simulation={simulation} />}
-      <EnConstruction
-        responsable="Anas"
-        taches={['Carte de saturation pendant la simulation (avec Salma)']}
-      />
     </section>
   )
 }

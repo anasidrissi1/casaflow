@@ -18,7 +18,7 @@ Durée visée : 5 minutes. **Responsable : Anas.**
 | 2 | Recherche | Taper « anoual », ouvrir la station | « C'est le socle : consulter le réseau. » |
 | 3 | Espace voyageur | Montrer qu'il n'y a aucune alerte | « Pour l'instant, tout va bien. » |
 | 4 | Espace opérateur | Envoyer la question déjà écrite | « Et si on ferme T1 vendredi de 17h à 20h ? » |
-| 5 | Espace opérateur | Commenter le tableau A / B / C | « L'IA ne calcule rien : elle lance notre simulation et explique le résultat. » |
+| 5 | Espace opérateur | Commenter le tableau A / B / C, puis choisir A et C pour voir la saturation changer sur la carte | « L'IA ne calcule rien : elle lance notre simulation et explique le résultat. » |
 | 6 | Espace opérateur | Cliquer sur « Valider le plan » | « L'IA propose, l'opérateur décide. » |
 | 7 | Espace voyageur | Montrer l'alerte et les alternatives | « Le voyageur est prévenu, avec un autre itinéraire. » |
 

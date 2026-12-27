@@ -50,7 +50,7 @@ casaflow/
 - **Toutes les routes du contrat d'API répondent**, avec des **données d'exemple** au bon format. Le front peut donc avancer sans attendre le back.
 - Pages Recherche, Station, Lignes, Tableau de bord, Voyageur et Opérateur branchées sur l'API.
 - Agent IA : en **mode exemple** sans clé, et avec une vraie boucle d'appel d'outils dès qu'une clé est configurée.
-- **Parcours opérateur complet** : question à l'agent, tableau comparatif A/B/C, validation du plan, puis alerte dans l'espace voyageur.
+- **Parcours opérateur complet** : question à l'agent, tableau comparatif A/B/C, carte de saturation, validation du plan, puis alerte dans l'espace voyageur.
 - **30 tests** automatiques de l'API.
 
 Chaque page ou fonction pas encore terminée indique son responsable et ses tâches (encadré « En construction » ou `TODO`).
