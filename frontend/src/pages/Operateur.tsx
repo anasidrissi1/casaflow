@@ -1,16 +1,17 @@
 import { useState } from 'react'
 import { api } from '../api/client'
-import type { ChatMessage, ChatReply } from '../api/types'
+import type { ChatMessage, SimulationResult } from '../api/types'
+import { ComparaisonStrategies } from '../components/ComparaisonStrategies'
 import { EnConstruction } from '../components/EnConstruction'
 
 const QUESTION_DEMO =
   'Si on ferme T1 entre Place Mohammed V et Croisement Abd El Moumen vendredi de 17h à 20h, comment réorganiser le réseau ?'
 
-/** Espace opérateur : discussion avec l'agent IA. Responsable : Anas. */
+/** Espace opérateur : discussion avec l'agent IA, comparaison et validation. Responsable : Anas. */
 export function Operateur() {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [texte, setTexte] = useState(QUESTION_DEMO)
-  const [derniereReponse, setDerniereReponse] = useState<ChatReply | null>(null)
+  const [simulation, setSimulation] = useState<SimulationResult | null>(null)
   const [enCours, setEnCours] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
 
@@ -23,8 +24,10 @@ export function Operateur() {
     setErreur(null)
     try {
       const reponse = await api.discuter(conversation)
-      setDerniereReponse(reponse)
       setMessages([...conversation, { role: 'assistant', content: reponse.reply }])
+      if (reponse.proposed_plan) {
+        setSimulation(await api.simulation(reponse.proposed_plan.scenario_id))
+      }
     } catch (e) {
       setErreur((e as Error).message)
     } finally {
@@ -45,26 +48,21 @@ export function Operateur() {
       </div>
       {erreur && <p className="erreur">{erreur}</p>}
       <div className="saisie">
-        <textarea className="champ" rows={3} value={texte} onChange={(e) => setTexte(e.target.value)} />
-        <button onClick={envoyer} disabled={enCours}>
+        <textarea
+          className="champ"
+          rows={3}
+          aria-label="Question à l’agent"
+          value={texte}
+          onChange={(e) => setTexte(e.target.value)}
+        />
+        <button onClick={envoyer} disabled={enCours || !texte.trim()}>
           Envoyer
         </button>
       </div>
-      {derniereReponse?.proposed_plan && (
-        <div className="plan">
-          Plan proposé : stratégie <strong>{derniereReponse.proposed_plan.strategy}</strong>
-          <button disabled title="À brancher">
-            Valider le plan
-          </button>
-        </div>
-      )}
+      {simulation && <ComparaisonStrategies key={simulation.scenario_id} simulation={simulation} />}
       <EnConstruction
         responsable="Anas"
-        taches={[
-          'Afficher le tableau comparatif des stratégies A, B, C',
-          'Carte de saturation pendant la simulation',
-          '« Valider le plan » crée l’alerte voyageurs',
-        ]}
+        taches={['Carte de saturation pendant la simulation (avec Salma)']}
       />
     </section>
   )

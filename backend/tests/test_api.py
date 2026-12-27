@@ -83,9 +83,8 @@ def test_agent_en_mode_exemple(monkeypatch: pytest.MonkeyPatch):
     assert r.json()["proposed_plan"]["strategy"] == "C"
 
 
-def test_signalements_et_alertes():
+def test_signalements():
     r = client.post("/api/reports", json={"network_id": "casablanca", "stop_id": "98", "type": "surcharge"})
     assert r.status_code == 201
     assert r.json()["status"] == "a_verifier"
     assert client.get("/api/reports").json()
-    assert client.get("/api/alerts", params={"stop_id": "62"}).json()

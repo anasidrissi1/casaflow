@@ -14,7 +14,8 @@ casaflow/
 │   ├── api.md               ★ Contrat d'API : la référence entre back et front
 │   ├── donnees.md           Modèle de données (tables, network_id)
 │   ├── hypotheses.md        Hypothèses de simulation (capacités, demande…)
-│   └── conventions.md       Règles Git, revue de code, qui fait quoi
+│   ├── conventions.md       Règles Git, revue de code, qui fait quoi
+│   └── demo.md              Script de la démonstration
 │
 ├── data/
 │   ├── raw/casablanca/      GTFS officiel téléchargé (ne jamais modifier) + README
@@ -26,7 +27,7 @@ casaflow/
 │   │   ├── config.py        Configuration (réseaux, chemins, clé API)
 │   │   ├── schemas.py       Formats des données (= docs/api.md)
 │   │   ├── mock_data.py     Données d'exemple, à remplacer peu à peu
-│   │   ├── routers/         Routes : reseaux, simulations, agent, voyageurs
+│   │   ├── routers/         Routes : reseaux, simulations, plans, agent, voyageurs
 │   │   └── services/        Logique partagée (ex. carte GeoJSON)
 │   ├── scripts/             Import GTFS → base SQLite            (Yassine)
 │   ├── simulation/          Graphe, demande, scénarios            (Riyadh)
@@ -36,7 +37,7 @@ casaflow/
 └── frontend/                Application React (TypeScript, Vite)
     └── src/
         ├── api/             client.ts (appels) + types.ts (= schemas.py)
-        ├── components/      Layout, CarteReseau, EnConstruction
+        ├── components/      Layout, CarteReseau, ComparaisonStrategies…
         ├── pages/           Accueil, Recherche, Station, Lignes, Favoris,
         │                    TableauDeBord, Voyageur, Operateur
         ├── hooks/           useApi (chargement + erreurs)
@@ -49,7 +50,8 @@ casaflow/
 - **Toutes les routes du contrat d'API répondent**, avec des **données d'exemple** au bon format. Le front peut donc avancer sans attendre le back.
 - Pages Recherche, Station, Lignes, Tableau de bord, Voyageur et Opérateur branchées sur l'API.
 - Agent IA : en **mode exemple** sans clé, et avec une vraie boucle d'appel d'outils dès qu'une clé est configurée.
-- **12 tests** automatiques de l'API.
+- **Parcours opérateur complet** : question à l'agent, tableau comparatif A/B/C, validation du plan, puis alerte dans l'espace voyageur.
+- **25 tests** automatiques de l'API.
 
 Chaque page ou fonction pas encore terminée indique son responsable et ses tâches (encadré « En construction » ou `TODO`).
 

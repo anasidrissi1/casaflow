@@ -284,3 +284,32 @@ button:disabled {
   background: #e7f4ec;
   border-radius: 8px;
 }
+
+.comparaison {
+  margin-top: 24px;
+}
+
+.comparaison button {
+  margin-top: 12px;
+}
+
+.defilement {
+  overflow-x: auto;
+}
+
+.tableau tr.choisie {
+  background: #e7f4ec;
+}
+
+.recommandee {
+  margin-left: 8px;
+  color: var(--teal);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.avertissement {
+  padding: 8px 12px;
+  background: #fff4e0;
+  border-radius: 6px;
+}

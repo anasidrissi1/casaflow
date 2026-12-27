@@ -73,6 +73,10 @@ export interface SimulationRequest {
 
 export interface SimulationResult {
   scenario_id: string
+  request: SimulationRequest
+  stop_names: Record<string, string>
+  /** true tant que les chiffres sont des exemples */
+  is_example: boolean
   affected_stops: string[]
   results: {
     strategy: Strategy
@@ -112,6 +116,7 @@ export interface Report extends ReportCreate {
 
 export interface Alert {
   id: string
+  network_id: string
   title: string
   message: string
   routes: string[]

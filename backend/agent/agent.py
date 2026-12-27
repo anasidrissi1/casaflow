@@ -23,7 +23,7 @@ Tu aides l'opérateur à anticiper les perturbations et à choisir une stratégi
 - Utilise toujours les outils pour obtenir des chiffres : n'invente jamais de données.
 - Convertis les noms de stations en identifiants avec rechercher_station avant de simuler.
 - Présente les stratégies comparées avec leurs chiffres, puis recommande-en une en expliquant pourquoi.
-- Rappelle que la fréquentation est simulée.
+- Rappelle que la fréquentation est simulée. Si le résultat contient is_example = true, dis clairement que les chiffres sont des exemples et non un vrai calcul.
 - C'est l'opérateur qui décide : termine en lui demandant de valider le plan.
 Réponds en français, de façon concise."""
 
@@ -60,6 +60,7 @@ def repondre(messages: list[dict]) -> ChatReply:
                 "type": "tool_result",
                 "tool_use_id": bloc.id,
                 "content": json.dumps(resultat, ensure_ascii=False),
+                "is_error": "erreur" in resultat,
             })
         conversation.append({"role": "user", "content": resultats})
 

@@ -71,10 +71,10 @@ def stats(network_id: str) -> dict:
     }
 
 
-def simulation(request: dict) -> dict:
+def simulation() -> dict:
+    """Chiffres d'exemple : ils ne dépendent PAS de la demande."""
     return {
-        "scenario_id": "sim-exemple",
-        "affected_stops": ["62", "50", "52", "44", "31", "61"],
+        "affected_stops": [],
         "results": [
             {"strategy": "A", "label": "Aucune intervention", "extra_minutes_avg": 18.0, "affected_trips": 4200, "saturated_stops": ["61", "98"], "max_load_ratio": 1.35},
             {"strategy": "B", "label": "Réorientation", "extra_minutes_avg": 13.0, "affected_trips": 4200, "saturated_stops": ["98"], "max_load_ratio": 1.10},
@@ -82,17 +82,3 @@ def simulation(request: dict) -> dict:
         ],
         "recommended": "C",
     }
-
-
-ALERTS = [
-    {
-        "id": "alt-exemple",
-        "title": "T1 interrompu entre Place Mohammed V et Croisement Abd El Moumen",
-        "message": "De 17h à 20h. Fréquences renforcées sur T2 et T4.",
-        "routes": ["T1"],
-        "stops": ["62", "50", "52", "44", "31", "61"],
-        "alternative": "Marcher jusqu'à Parc de la Ligue Arabe (T4) ou prendre T2 à Anoual.",
-        "start": "17:00",
-        "end": "20:00",
-    }
-]

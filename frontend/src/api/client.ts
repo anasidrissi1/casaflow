@@ -14,6 +14,7 @@ import type {
   SimulationResult,
   Stop,
   StopDepartures,
+  Strategy,
 } from './types'
 
 async function requete<T>(chemin: string, options?: RequestInit): Promise<T> {
@@ -45,6 +46,9 @@ export const api = {
   statistiques: (reseau: string) => requete<NetworkStats>(`/networks/${reseau}/stats`),
   carte: (reseau: string) => requete<FeatureCollection>(`/networks/${reseau}/map`),
   simuler: (demande: SimulationRequest) => post<SimulationResult>('/simulations', demande),
+  simulation: (scenarioId: string) => requete<SimulationResult>(`/simulations/${scenarioId}`),
+  validerPlan: (scenarioId: string, strategie: Strategy) =>
+    post<Alert>('/plans', { scenario_id: scenarioId, strategy: strategie }),
   discuter: (messages: ChatMessage[]) => post<ChatReply>('/agent/chat', { messages }),
   signaler: (signalement: ReportCreate) => post<Report>('/reports', signalement),
   alertes: (stopId?: string) =>

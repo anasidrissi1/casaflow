@@ -92,6 +92,7 @@ class NetworkStats(BaseModel):
 
 Perturbation = Literal["fermeture", "retard", "hausse_demande"]
 Strategy = Literal["A", "B", "C"]
+HEURE = r"^([01]\d|2[0-3]):[0-5]\d$"
 
 
 class SimulationRequest(BaseModel):
@@ -100,10 +101,10 @@ class SimulationRequest(BaseModel):
     route_id: str = "T1"
     from_stop_id: str = "62"
     to_stop_id: str = "61"
-    start: str = "17:00"
-    end: str = "20:00"
+    start: str = Field("17:00", pattern=HEURE)
+    end: str = Field("20:00", pattern=HEURE)
     demand_factor: float = Field(1.0, gt=0)
-    strategies: list[Strategy] = ["A", "B", "C"]
+    strategies: list[Strategy] = Field(["A", "B", "C"], min_length=1)
 
 
 class StrategyResult(BaseModel):
@@ -116,10 +117,19 @@ class StrategyResult(BaseModel):
 
 
 class SimulationResult(BaseModel):
-    scenario_id: str
     affected_stops: list[str]
     results: list[StrategyResult]
     recommended: Strategy
+    # Champs remplis par app/services/simulations.py, pas par le moteur de simulation :
+    scenario_id: str = ""
+    request: Optional[SimulationRequest] = None
+    stop_names: dict[str, str] = {}
+    is_example: bool = Field(False, description="True tant que les chiffres sont des exemples")
+
+
+class PlanCreate(BaseModel):
+    scenario_id: str
+    strategy: Strategy
 
 
 # --- Agent IA ---------------------------------------------------------------
@@ -160,6 +170,7 @@ class Report(ReportCreate):
 
 class Alert(BaseModel):
     id: str
+    network_id: str
     title: str
     message: str
     routes: list[str]
