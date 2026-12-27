@@ -13,7 +13,7 @@ from pydantic import ValidationError
 
 from app.routers.reseaux import chercher_stations, statistiques
 from app.schemas import SimulationRequest
-from app.services import simulations
+from app.services import simulations, troncon
 
 OUTILS = [
     {
@@ -88,7 +88,11 @@ def executer_outil(nom: str, entree: dict) -> dict:
         if nom == "rechercher_station":
             return {"stations": jsonable_encoder(chercher_stations(entree["network_id"], q=entree["nom"], limit=20))}
         if nom == "simuler_perturbation":
-            return simulations.lancer(SimulationRequest(**entree)).model_dump()
+            resultat = simulations.lancer(SimulationRequest(**entree))
+            demande = resultat.request
+            # Sans cette liste, l'IA invente des lignes de remplacement.
+            options = troncon.alternatives(demande.network_id, demande.route_id, resultat.affected_stops)
+            return {**resultat.model_dump(), "alternatives": options}
     except HTTPException as erreur:
         return {"erreur": erreur.detail}
     except (KeyError, ValidationError) as erreur:

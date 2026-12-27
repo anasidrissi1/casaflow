@@ -62,6 +62,7 @@ def schedule(route_id: str, direction_id: int, day: str) -> dict:
 def stats(network_id: str) -> dict:
     return {
         "network_id": network_id,
+        "is_example": True,  # lu par l'agent IA, absent de la réponse de l'API
         "nb_routes": 6,
         "nb_stops": 154,
         "departures_per_hour": [

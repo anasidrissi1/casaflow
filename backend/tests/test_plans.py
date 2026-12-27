@@ -101,7 +101,8 @@ def test_le_vrai_moteur_est_utilise_des_qu_il_existe(monkeypatch):
 
 def test_outils_de_l_agent():
     assert executer_outil("rechercher_station", {"network_id": "casablanca", "nom": "ANOUAL"})["stations"][0]["stop_id"] == "98"
-    assert executer_outil("stats_reseau", {"network_id": "casablanca"})["nb_routes"] == 6
+    stats = executer_outil("stats_reseau", {"network_id": "casablanca"})
+    assert stats["nb_routes"] == 6 and stats["is_example"] is True  # à retirer avec les vraies statistiques
     assert "erreur" in executer_outil("stats_reseau", {"network_id": "atlantide"})
     assert "erreur" in executer_outil("simuler_perturbation", {"start": "midi"})
     assert "erreur" in executer_outil("inconnu", {})
@@ -150,15 +151,17 @@ def discuter():
 def test_boucle_de_l_agent(faux_groq):
     """Vérifie la boucle d'outils sans appeler l'API Groq."""
     demande = {"network_id": "casablanca", "perturbation": "fermeture", **DEMO}
-    faux_groq.reponses += [appel_outil(json.dumps(demande)), texte("Je recommande C.")]
+    faux_groq.reponses += [appel_outil(json.dumps(demande)), texte("Je recommande **C**.")]
     r = discuter()
     assert r.status_code == 200, r.text
     corps = r.json()
-    assert corps["reply"] == "Je recommande C."
+    assert corps["reply"] == "Je recommande C."  # sans Markdown
     assert corps["tools_used"] == ["simuler_perturbation"]
     assistant, outil = faux_groq.appels[1][-2:]
     assert assistant["tool_calls"][0]["id"] == outil["tool_call_id"] == "t1"
-    assert json.loads(outil["content"])["recommended"] == "C"
+    resultat = json.loads(outil["content"])
+    assert resultat["recommended"] == "C"
+    assert any("T4" in option for option in resultat["alternatives"])
     # Le plan proposé par l'agent est bien validable par l'opérateur.
     assert client.post("/api/plans", json=corps["proposed_plan"]).status_code == 201
 
